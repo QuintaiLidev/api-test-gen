@@ -33,7 +33,8 @@ def generate_assertion_doc(spec: EndpointSpec) -> str:
 ## Request And Response Consistency
 
 - Verify request fields are reflected correctly in response fields when applicable.
-- For `{spec.method} {spec.path}`, check whether submitted fields such as name, email, or id match the returned data.
+- For `{spec.method} {spec.path}`, check whether submitted fields such as name, email,
+  or id match the returned data.
 
 ## Database Consistency Suggestions
 

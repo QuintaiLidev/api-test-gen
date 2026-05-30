@@ -22,7 +22,8 @@ def generate_test_points_doc(spec: EndpointSpec) -> str:
 - Missing required fields.
 - Empty string, empty object, or empty list values.
 - Wrong parameter types, such as string instead of number.
-- Boundary values, such as minimum length, maximum length, zero, negative number, or very large number.
+- Boundary values, such as minimum length, maximum length, zero, negative number,
+  or very large number.
 - Invalid format, such as invalid email, phone number, date, or id.
 
 ## Authentication And Permission
