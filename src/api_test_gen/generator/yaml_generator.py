@@ -16,7 +16,8 @@ def generate_yaml_case(spec: EndpointSpec) -> str:
     V0.1 先生成基础字段和 TODO 预期结果，后续再补业务断言规则。
     """
     payload = {
-        "name": spec.name,
+        "case_name": spec.name,
+        "description": f"Generated data-driven test case for {spec.method} {spec.path}",
         "method": spec.method,
         "url": spec.url,
         "headers": spec.headers,
@@ -24,7 +25,11 @@ def generate_yaml_case(spec: EndpointSpec) -> str:
         "json": spec.json_body,
         "expected": {
             "status_code": 200,
-            "TODO": "Add business assertions for response fields.",
+            "content_type": "application/json",
+            "business_code": "TODO: fill response code, for example 0 or SUCCESS",
+            "message": "TODO: fill expected message or message keyword",
+            "data_fields": "TODO: list required response data fields",
+            "db_check": "TODO: describe database consistency checks if needed",
         },
     }
     return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)

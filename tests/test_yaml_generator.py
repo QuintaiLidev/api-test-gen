@@ -18,5 +18,7 @@ def test_generate_yaml_case_contains_method_and_url() -> None:
     content = generate_yaml_case(spec)
 
     assert isinstance(content, str)
+    assert "case_name: create_user" in content
     assert "method: POST" in content
     assert "url: https://api.example.com/users" in content
+    assert "expected:" in content

@@ -20,3 +20,5 @@ def test_generate_pytest_case_contains_endpoint_name_and_url() -> None:
     assert isinstance(content, str)
     assert "test_create_user" in content
     assert "https://api.example.com/users" in content
+    assert "response.status_code == 200" in content
+    assert "response_body" in content

@@ -36,6 +36,14 @@ def test_generate_from_json_writes_expected_files(tmp_path: Path) -> None:
     assert "method: POST" in yaml_content
     assert "url: https://api.example.com/users" in yaml_content
 
-    assert sql_file.read_text(encoding="utf-8")
-    assert assertion_doc.read_text(encoding="utf-8")
-    assert test_points_doc.read_text(encoding="utf-8")
+    sql_content = sql_file.read_text(encoding="utf-8")
+    assert "SELECT" in sql_content
+    assert "table_name" in sql_content
+
+    assertion_content = assertion_doc.read_text(encoding="utf-8")
+    assert "Content-Type" in assertion_content
+    assert "Database Consistency" in assertion_content
+
+    test_points_content = test_points_doc.read_text(encoding="utf-8")
+    assert "Missing Authorization" in test_points_content
+    assert "Duplicate submit" in test_points_content

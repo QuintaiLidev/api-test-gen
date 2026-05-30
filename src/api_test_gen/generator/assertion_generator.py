@@ -11,13 +11,33 @@ def generate_assertion_doc(spec: EndpointSpec) -> str:
     """根据 EndpointSpec 生成断言建议 Markdown 文档。"""
     return f"""# {spec.name} Assertion Suggestions
 
-## Basic Checks
+## HTTP Checks
 
-- Verify HTTP status code.
-- Verify response content type.
-- Verify required response fields.
+- Verify HTTP status code, for example `200` for a successful request.
+- Verify the response is not a server error.
+- Verify response time if the project has a basic performance threshold.
 
-## Business Checks
+## Content-Type And JSON Structure
 
-- TODO: Add business-specific assertions for `{spec.method} {spec.path}`.
+- Verify `Content-Type` is `application/json` when the endpoint returns JSON.
+- Verify the response body can be parsed as JSON.
+- Verify top-level fields exist, such as `code`, `message`, and `data`.
+
+## Business Response Checks
+
+- Verify business `code` matches the success or failure contract.
+- Verify `message` is clear and matches the expected scenario.
+- Verify `data` exists for successful responses when the API contract requires it.
+- Verify key field types, for example string, number, boolean, list, or object.
+
+## Request And Response Consistency
+
+- Verify request fields are reflected correctly in response fields when applicable.
+- For `{spec.method} {spec.path}`, check whether submitted fields such as name, email, or id match the returned data.
+
+## Database Consistency Suggestions
+
+- If the API writes data, verify the database record exists after the request.
+- Verify important fields are stored consistently with the request body.
+- Keep real database connections outside this generated template in V0.1.
 """
