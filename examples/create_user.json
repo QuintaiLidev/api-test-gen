@@ -1,0 +1,15 @@
+{
+  "name": "create_user",
+  "method": "POST",
+  "url": "https://api.example.com/users",
+  "headers": {
+    "Authorization": "Bearer ${token}",
+    "Content-Type": "application/json"
+  },
+  "params": {},
+  "json": {
+    "name": "Tom",
+    "age": 18,
+    "email": "tom@example.com"
+  }
+}
