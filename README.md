@@ -1,5 +1,7 @@
 # API Test Assistant Generator
 
+[![CI](https://github.com/QuintaiLidev/api-test-gen/actions/workflows/ci.yml/badge.svg)](https://github.com/QuintaiLidev/api-test-gen/actions/workflows/ci.yml)
+
 中文名：API 测试辅助生成器  
 项目名：`api-test-gen`
 
