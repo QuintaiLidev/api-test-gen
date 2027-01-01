@@ -4,16 +4,25 @@
 这对学习复盘和面试讲解都比只生成代码更有价值。
 """
 
+import json
+
 from api_test_gen.models import EndpointSpec
 
 
 def generate_assertion_doc(spec: EndpointSpec) -> str:
     """根据 EndpointSpec 生成断言建议 Markdown 文档。"""
+    shape = _json_shape(spec.expected_json) if spec.has_expected_json else []
+    shape_doc = (
+        "\n".join(f"- {json.dumps(pointer, ensure_ascii=True)}: {kind}"
+                   for pointer, kind in shape)
+        if shape else "- No explicit response JSON was supplied."
+    )
     return f"""# {spec.name} Assertion Suggestions
 
 ## HTTP Checks
 
-- Verify HTTP status code, for example `200` for a successful request.
+- Declared status: `{spec.expected_status}` (null/None means not specified).
+- Never infer a successful HTTP status; use the actual endpoint contract.
 - Verify the response is not a server error.
 - Verify response time if the project has a basic performance threshold.
 
@@ -22,6 +31,14 @@ def generate_assertion_doc(spec: EndpointSpec) -> str:
 - Verify `Content-Type` is `application/json` when the endpoint returns JSON.
 - Verify the response body can be parsed as JSON.
 - Verify top-level fields exist, such as `code`, `message`, and `data`.
+
+## Declared Response JSON shape
+
+Field paths use JSON Pointer (empty pointer denotes the root). Types are derived
+from the declared value, not guessed from API names. The generated executable
+test checks exact JSON when declared; these suggestions support later review.
+
+{shape_doc}
 
 ## Business Response Checks
 
@@ -42,3 +59,24 @@ def generate_assertion_doc(spec: EndpointSpec) -> str:
 - Verify important fields are stored consistently with the request body.
 - Keep real database connections outside this generated template in V0.1.
 """
+
+def _json_shape(value: object, pointer: str = "") -> list[tuple[str, str]]:
+    """Only describe the supplied structure; never infer domain constraints."""
+    kind = (
+        "null" if value is None else
+        "boolean" if isinstance(value, bool) else
+        "integer" if isinstance(value, int) else
+        "number" if isinstance(value, float) else
+        "string" if isinstance(value, str) else
+        "object" if isinstance(value, dict) else
+        "array"
+    )
+    rows = [(pointer, kind)]
+    if isinstance(value, dict):
+        for key, item in value.items():
+            part = key.replace("~", "~0").replace("/", "~1")
+            rows.extend(_json_shape(item, f"{pointer}/{part}"))
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            rows.extend(_json_shape(item, f"{pointer}/{index}"))
+    return rows

@@ -1,48 +1,74 @@
-"""生成 pytest 测试用例内容。
-
-每一种输出类型单独放一个 generator，便于后续替换模板或扩展规则。
-V0.1 先返回字符串，不直接写文件，写文件交给 File Writer。
-"""
+"""生成可执行的 pytest HTTP 契约测试；默认不发网络请求。"""
 
 from api_test_gen.models import EndpointSpec
 
 
 def generate_pytest_case(spec: EndpointSpec) -> str:
-    """根据 EndpointSpec 生成 pytest 用例骨架字符串。
-
-    输入是统一接口描述模型，输出是可写入 `.py` 文件的文本内容。
-    这里保留 TODO，是为了提醒后续接入 fixture、断言和业务校验。
-    """
+    """生成安全的 Python 字面量，不从 URL 拼接 Python 代码。"""
+    assertions = [
+        f"    assert response.status_code == {spec.expected_status}",
+    ]
+    if spec.expected_content_type is not None:
+        assertions += [
+            '    media_type = response.headers.get("Content-Type", "").partition(";")[0]',
+            f"    assert media_type.strip().lower() == {spec.expected_content_type!r}",
+        ]
+    if spec.has_expected_json:
+        # JSON 序列化比较保留类型差异：True 和 1 在 Python == 中相等，
+        # 但在 JSON 契约中不是同一种值。
+        assertions += [
+            "    response_body = response.json()",
+            f"    expected_body = {spec.expected_json!r}",
+            "    assert json.dumps(response_body, sort_keys=True, allow_nan=False) == (",
+            "        json.dumps(expected_body, sort_keys=True, allow_nan=False)",
+            "    )",
+        ]
+    import_json = "import json\n" if spec.has_expected_json else ""
+    assertion_code = "\n".join(assertions) if spec.expected_status is not None else (
+        "    pytest.fail('Missing explicit expected.status_code; fill the endpoint contract.')"
+    )
+    # 缺少 status 或未开启执行的模板不会意外调用真实环境。
+    request_code = ""
+    request_import = "import requests\n" if spec.expected_status is not None else ""
+    if spec.expected_status is not None:
+        request_code = f'''
+    headers = {spec.headers!r}
+    params = {spec.params!r}
+    json_body = {(spec.json_body if spec.has_json_body or spec.json_body else None)!r}
+    if "${{" in repr((headers, params, json_body, {spec.url!r})):
+        pytest.fail("Unresolved placeholder; edit the test input before running.")
+    transport = os.environ.get("API_TEST_GEN_TRANSPORT", "standalone")
+    if transport == "standalone":
+        send = requests.request
+    elif transport == "framework":
+        send = request.getfixturevalue("api_test_gen_request")
+    else:
+        pytest.fail("Unknown API_TEST_GEN_TRANSPORT.")
+    response = send(
+        method={spec.method!r},
+        url={spec.url!r},
+        headers=headers,
+        params=params,
+        json=json_body,
+        timeout=10,
+        allow_redirects=False,
+    )
+'''
     return f'''"""Generated pytest scaffold for {spec.name}.
 
-这个文件是生成出来的起步模板，不会替你完成业务断言。
-建议把 requests 调用逐步替换成项目内统一的 APIClient 和 pytest fixture。
+只验证输入中明确声明的 HTTP 响应契约；不代表业务或落库验证。
+只能在有权限的测试环境显式启用 API_TEST_GEN_RUN=1。
 """
+{import_json}import os
 
-import requests
+import pytest
+{request_import}
 
+def test_{spec.name}(request):
+    if os.environ.get("API_TEST_GEN_RUN") != "1":
+        pytest.skip("Set API_TEST_GEN_RUN=1 only for an authorized test endpoint.")
+{request_code}
+{assertion_code}
 
-def test_{spec.name}():
-    # 请求模板：先保留最直观的 requests 写法，方便学习者理解接口请求组成。
-    response = requests.request(
-        method="{spec.method}",
-        url="{spec.url}",
-        headers={spec.headers!r},
-        params={spec.params!r},
-        json={spec.json_body!r},
-        timeout=10,
-    )
-
-    # 基础断言：先确认接口没有服务端异常，再逐步补充更严格的业务断言。
-    assert response.status_code == 200
-
-    # TODO: 如果响应是 JSON，建议打开下面的结构并按实际接口调整。
-    # response_body = response.json()
-    # assert response_body["code"] == 0
-    # assert "message" in response_body
-    # assert "data" in response_body
-    # assert isinstance(response_body["data"], dict)
-
-    # TODO: 补充请求字段与响应字段的一致性校验，例如 name/email 是否一致。
-    # TODO: 如果接口会落库，请在单独的数据库校验层补充数据一致性断言。
+    # TODO: 补充未声明的业务断言、业务副作用、数据库一致性校验。
 '''
