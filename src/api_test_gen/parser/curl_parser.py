@@ -12,9 +12,6 @@ _VALUE_OPTIONS = {
     "-X", "--request", "-H", "--header", "-d", "--data", "--data-raw",
     "--data-binary", "--json", "--url",
 }
-_CREDENTIAL_HEADERS = {
-    "authorization", "proxy-authorization", "cookie", "x-api-key", "x-auth-token", "token",
-}
 _HEADER_NAME = re.compile(r"[!#$%&'*+.^_\x60|~0-9A-Za-z-]+")
 
 
@@ -98,12 +95,6 @@ def parse_curl(
                     raise ValueError("invalid or empty cURL header")
                 if lower in normalized:
                     raise ValueError("duplicate cURL headers are not supported")
-                # 避免把真实凭据复制到公开/可复用资产中。这里只识别常见头部；
-                # 用户仍需脱敏 query/body/custom headers。
-                if lower in _CREDENTIAL_HEADERS and not re.fullmatch(
-                    r"(?:[A-Za-z]+ )?\$\{[A-Za-z_][A-Za-z0-9_]*\}", field
-                ):
-                    raise ValueError("replace credential header value with a ${placeholder}")
                 headers[key] = field
                 normalized[lower] = field
             elif opt == "--url":

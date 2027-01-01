@@ -279,3 +279,7 @@ Server API Automation Engineering 的 tests/ 下，即可使用框架 pytest 报
 `API_TEST_GEN_RUN=1 API_TEST_GEN_TRANSPORT=framework`；
 框架提供 `api_test_gen_request` fixture。没有 fixture 时测试失败，
 不会静默退回 requests。生成阶段不发送请求；执行只用于授权的测试环境。
+
+安全边界：JSON 与 cURL 的常见凭据请求头均必须使用占位符；
+query/body/custom headers 仍须人工脱敏。生成的 Python 文件和 pytest 失败报告
+可能包含测试输入或响应内容，不应写入真实凭据或对外公开敏感报告。

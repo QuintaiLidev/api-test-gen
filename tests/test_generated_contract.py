@@ -204,3 +204,15 @@ def test_explicit_transport_never_silently_falls_back(tmp_path, endpoint, monkey
     result = _run_generated(_cli_generate(spec, tmp_path / "out"))
     assert result.returncode == 1, result.stdout
     assert seen == []
+
+
+@pytest.mark.parametrize("header", ["Authorization", "cOoKiE", "X-API-Key",
+                                     "proxy-authorization", "x-auth-token", "token"])
+def test_json_rejects_literal_common_credentials(tmp_path, endpoint, header):
+    url, seen = endpoint
+    path = _write_spec(tmp_path, url + "/users", {"status_code": 201},
+                       headers={header: "synthetic-not-placeholder"})
+    with pytest.raises(ValueError, match="credential header"):
+        generate_from_json(path, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+    assert seen == []

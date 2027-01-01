@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_CREDENTIAL_HEADERS = {
+    "authorization", "proxy-authorization", "cookie", "x-api-key", "x-auth-token", "token",
+}
+_CREDENTIAL_PLACEHOLDER = re.compile(r"(?:[A-Za-z]+ )?\$\{[A-Za-z_][A-Za-z0-9_]*\}")
 _METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
 
@@ -55,6 +59,11 @@ class EndpointSpec:
                 raise ValueError(f"{label} must be an object with string keys")
         if not all(isinstance(value, str) for value in self.headers.values()):
             raise ValueError("header values must be strings")
+        # Both parsers share the same explicit credential-placeholder boundary.
+        for key, value in self.headers.items():
+            if (key.strip().lower() in _CREDENTIAL_HEADERS
+                    and not _CREDENTIAL_PLACEHOLDER.fullmatch(value)):
+                raise ValueError("replace credential header value with a ${placeholder}")
         if self.expected_status is not None and (
             type(self.expected_status) is not int or not 100 <= self.expected_status <= 599
         ):
