@@ -22,14 +22,16 @@ def generate_yaml_case(spec: EndpointSpec) -> str:
         "url": spec.url,
         "headers": spec.headers,
         "params": spec.params,
-        "json": spec.json_body,
+        "json": spec.json_body if spec.has_json_body or spec.json_body else None,
         "expected": {
-            "status_code": 200,
-            "content_type": "application/json",
+            "status_code": spec.expected_status,
+            "content_type": spec.expected_content_type,
             "business_code": "TODO: fill response code, for example 0 or SUCCESS",
             "message": "TODO: fill expected message or message keyword",
             "data_fields": "TODO: list required response data fields",
             "db_check": "TODO: describe database consistency checks if needed",
         },
     }
+    if spec.has_expected_json:
+        payload["expected"]["json"] = spec.expected_json
     return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)

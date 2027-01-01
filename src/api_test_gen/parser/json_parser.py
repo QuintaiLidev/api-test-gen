@@ -23,12 +23,25 @@ def parse_json_file(file_path: str | Path) -> EndpointSpec:
     path = Path(file_path)
     payload = json.loads(path.read_text(encoding="utf-8"))
 
+    if not isinstance(payload, dict):
+        raise ValueError("endpoint description must be a JSON object")
+    expected = payload.get("expected", {})
+    if not isinstance(expected, dict):
+        raise ValueError("expected must be a JSON object")
+    unknown = set(expected) - {"status_code", "content_type", "json"}
+    if unknown:
+        raise ValueError(f"unsupported expected fields: {sorted(unknown)}")
     url = payload["url"]
     split_url = urlsplit(url)
     # 提前拆出 base_url 和 path，方便后续生成测试代码、文档和断言建议。
     base_url = f"{split_url.scheme}://{split_url.netloc}" if split_url.netloc else ""
     endpoint_path = split_url.path or "/"
     headers = payload.get("headers", {})
+    if not isinstance(headers, dict) or not all(
+        isinstance(key, str) and isinstance(value, str) for key, value in headers.items()
+    ):
+        raise ValueError("headers must be an object with string keys and values")
+    normalized_headers = {key.lower(): value for key, value in headers.items()}
 
     return EndpointSpec(
         name=payload["name"],
@@ -39,8 +52,13 @@ def parse_json_file(file_path: str | Path) -> EndpointSpec:
         headers=headers,
         params=payload.get("params", {}),
         json_body=payload.get("json", {}),
-        content_type=headers.get("Content-Type", ""),
-        auth_type=_detect_auth_type(headers),
+        has_json_body="json" in payload,
+        content_type=normalized_headers.get("content-type", ""),
+        auth_type=_detect_auth_type(normalized_headers),
+        expected_status=expected.get("status_code"),
+        expected_content_type=expected.get("content_type"),
+        expected_json=expected.get("json"),
+        has_expected_json="json" in expected,
     )
 
 
@@ -49,7 +67,7 @@ def _detect_auth_type(headers: dict[str, str]) -> str:
 
     这里不做完整认证系统，只为后续测试点建议保留一个简单信号。
     """
-    authorization = headers.get("Authorization", "")
+    authorization = headers.get("authorization", "")
     if authorization.startswith("Bearer "):
         return "bearer"
     if authorization:

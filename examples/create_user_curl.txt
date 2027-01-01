@@ -1,0 +1,4 @@
+curl -X POST 'https://api.example.com/users' \
+  -H 'Authorization: Bearer ${token}' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"name":"Tom","age":18,"email":"tom@example.com"}'

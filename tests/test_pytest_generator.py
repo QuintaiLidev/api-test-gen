@@ -13,6 +13,7 @@ def test_generate_pytest_case_contains_endpoint_name_and_url() -> None:
         name="create_user",
         method="POST",
         url="https://api.example.com/users",
+        expected_status=201,
     )
 
     content = generate_pytest_case(spec)
@@ -20,5 +21,5 @@ def test_generate_pytest_case_contains_endpoint_name_and_url() -> None:
     assert isinstance(content, str)
     assert "test_create_user" in content
     assert "https://api.example.com/users" in content
-    assert "response.status_code == 200" in content
-    assert "response_body" in content
+    assert "response.status_code == 201" in content
+    assert "API_TEST_GEN_RUN" in content

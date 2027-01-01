@@ -11,5 +11,9 @@
     "name": "Tom",
     "age": 18,
     "email": "tom@example.com"
+  },
+  "expected": {
+    "status_code": 201,
+    "content_type": "application/json"
   }
 }

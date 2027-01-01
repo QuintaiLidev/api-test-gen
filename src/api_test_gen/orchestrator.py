@@ -12,6 +12,8 @@ from api_test_gen.generator.pytest_generator import generate_pytest_case
 from api_test_gen.generator.sql_generator import generate_sql_placeholder
 from api_test_gen.generator.testpoint_generator import generate_test_points_doc
 from api_test_gen.generator.yaml_generator import generate_yaml_case
+from api_test_gen.models import EndpointSpec
+from api_test_gen.parser.curl_parser import parse_curl
 from api_test_gen.parser.json_parser import parse_json_file
 from api_test_gen.utils.file_writer import write_text_file
 
@@ -22,7 +24,22 @@ def generate_from_json(input_path: str | Path, output_dir: str | Path) -> list[s
     输入是 JSON 文件路径和输出根目录。
     输出是本次真实写入的 5 个文件路径列表，便于 CLI 展示和测试断言。
     """
-    spec = parse_json_file(input_path)
+    return generate_from_spec(parse_json_file(input_path), output_dir)
+
+
+def generate_from_curl(
+    command: str, output_dir: str | Path, *, name: str,
+    expected_status: int | None = None,
+    expected_content_type: str | None = None,
+) -> list[str]:
+    """cURL 入口复用同一生成层，不创建第二套输出逻辑。"""
+    spec = parse_curl(command, name=name, expected_status=expected_status,
+                      expected_content_type=expected_content_type)
+    return generate_from_spec(spec, output_dir)
+
+
+def generate_from_spec(spec: EndpointSpec, output_dir: str | Path) -> list[str]:
+    """Transform one validated model into five local assets."""
     endpoint_dir = Path(output_dir) / spec.name
 
     files_to_write = [
@@ -33,6 +50,11 @@ def generate_from_json(input_path: str | Path, output_dir: str | Path) -> list[s
         (endpoint_dir / "docs" / f"{spec.name}_test_points.md", generate_test_points_doc(spec)),
     ]
 
+    # 预先检查全部目标；拒绝现有符号链接把输出引导到根目录外。
+    root = Path(output_dir).resolve()
+    for file_path, _ in files_to_write:
+        if not file_path.resolve().is_relative_to(root):
+            raise ValueError("generated output must stay inside output directory")
     written_paths: list[str] = []
     for file_path, content in files_to_write:
         # 生成内容和写文件分开，方便单独测试 generator，也方便未来替换 writer。
